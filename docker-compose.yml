@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Database untuk Catalog Service
+  postgres-catalog:
+    image: postgres:17-alpine
+    container_name: db-catalog
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db_catalog
+    ports:
+      - "5432:5432"
+
+  # Database untuk Order Service (Jalan di port 5433 agar tidak bentrok)
+  postgres-order:
+    image: postgres:17-alpine
+    container_name: db-order
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: db_order
+    ports:
+      - "5433:5432"
+
+  # Aplikasi Catalog
+  catalog-service:
+    build: ./catalog-service
+    container_name: app-catalog
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-catalog:5432/db_catalog
+    depends_on:
+      - postgres-catalog
+
+  # Aplikasi Order
+  order-service:
+    build: ./order-service
+    container_name: app-order
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-order:5432/db_order
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=password
+      # Menimpa URL localhost menjadi nama kontainer catalog
+      - CATALOG_SERVICE_URL=http://catalog-service:8081/api/products 
+    depends_on:
+      - postgres-order
+      - catalog-service
